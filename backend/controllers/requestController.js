@@ -2,7 +2,7 @@ import Request from '../models/requestSchema.js';
 import User from '../models/userSchema.js';
 export const createRequest = async(req, res) => {
     try {
-        const { blood_group, blood_units, phone, address, city, state, pincode } = req.body;
+        const { blood_group, blood_units_requested, phone, address, city, state, pincode } = req.body;
 
         //find all users with the same blood group within the same city
         const users = await User.find({ blood_group: blood_group, city: city });
@@ -22,7 +22,7 @@ export const createRequest = async(req, res) => {
                     target_channel: "push",
                     include_aliases: { external_id: sendTo },
                     headings: { "en": "Blood Request" },
-                    contents: { "en": `A blood request for ${blood_units} units of ${blood_group} blood has been made in your city. Please check the app for more details.` },
+                    contents: { "en": `A blood request for ${blood_units_requested} units of ${blood_group} blood has been made in your city. Please check the app for more details.` },
                     url: "https://bloody-buddy.netlify.app/profile/active-requests"
                 })
 
@@ -34,7 +34,7 @@ export const createRequest = async(req, res) => {
 
         await Request.create({
             blood_group: blood_group,
-            blood_units_requested: parseInt(blood_units),
+            blood_units_requested: parseInt(blood_units_requested),
             requested_by: req.userId,
             phone: phone,
             address: address,
