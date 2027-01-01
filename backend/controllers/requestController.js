@@ -50,7 +50,11 @@ export const createRequest = async(req, res) => {
         console.log("Request created successfully");
         res.status(201).json({ message: "Request created successfully" });
     } catch (error) {
-        res.status(400).json({ message: "Error creating request" });
+        console.log("Error creating request", error);
+        res.status(500).json({
+            error: true,
+            message: "Error creating request"
+        });
     }
 };
 
