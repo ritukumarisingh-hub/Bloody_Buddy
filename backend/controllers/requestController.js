@@ -23,7 +23,7 @@ export const createRequest = async(req, res) => {
                     include_aliases: { external_id: sendTo },
                     headings: { "en": "Blood Request" },
                     contents: { "en": `A blood request for ${blood_units} units of ${blood_group} blood has been made in your city. Please check the app for more details.` },
-                    url: "https://bloodybuddy.vercel.app/profile/active-requests"
+                    url: "https://bloody-buddy.netlify.app/profile/active-requests"
                 })
 
             }
