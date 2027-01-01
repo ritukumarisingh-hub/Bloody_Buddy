@@ -1,8 +1,37 @@
 import Request from '../models/requestSchema.js';
-
+import User from '../models/userSchema.js';
 export const createRequest = async(req, res) => {
     try {
         const { blood_group, blood_units, phone, address, city, state, pincode } = req.body;
+
+        //find all users with the same blood group within the same city
+        const users = await User.find({ blood_group: blood_group, city: city });
+        const sendTo = users.map(user => user._id);
+
+        //one signal code to send notification to all users with the same blood group within the same city
+        const response = await fetch(
+            "https://api.onesignal.com/notifications", {
+
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Key ${process.env.ONE_SIGNAL_API_KEY}`
+                },
+                body: JSON.stringify({
+                    app_id: process.env.ONE_SIGNAL_APP_ID,
+                    target_channel: "push",
+                    include_aliases: { external_id: sendTo },
+                    headings: { "en": "Blood Request" },
+                    contents: { "en": `A blood request for ${blood_units} units of ${blood_group} blood has been made in your city. Please check the app for more details.` },
+                    url: "https://bloodybuddy.vercel.app/profile/active-requests"
+                })
+
+            }
+        );
+        const data = await response.json();
+        console.log("Notification sent to users with the same blood group within the same city", data);
+
+
         await Request.create({
             blood_group: blood_group,
             blood_units_requested: blood_units,
@@ -13,7 +42,11 @@ export const createRequest = async(req, res) => {
             state: state,
             pincode: pincode,
             accepted_by: [],
+            send_to: sendTo,
+            fulfilled_by: [],
+            status: 'open'
         });
+
         console.log("Request created successfully");
         res.status(201).json({ message: "Request created successfully" });
     } catch (error) {
@@ -86,6 +119,17 @@ export const getDonationsByUserId = async(req, res) => {
 
 export const getActiveRequestsByUserId = async(req, res) => {
     try {
+        const userId = req.userId;
+        const activeRequests = await Request.find({
+            status: "open",
+            send_to: { $in: [userId] },
+        });
+
+        res.status(200).json({
+            data: activeRequests || [],
+            message: "Active requests fetched successfully",
+            error: false,
+        });
 
 
 
