@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef } from "react";
+import { getReviews } from "../services/reviewsService";
 
 const reviews = [
   { name: "Aisha K.", role: "DONOR · O+", quote: "I had been meaning to donate for months. Finding a nearby request that matched my blood type made it much easier to take the first step." },
@@ -10,7 +11,7 @@ const reviews = [
   { name: "Priya T.", role: "HOSPITAL VOLUNTEER", quote: "Having requests and donor details organized by blood group and location makes it easier to coordinate with families during busy shifts." },
 ];
 
-const Reviews = () => {
+const Reviews = ({reviews,setReviews}) => {
   const trackRef = useRef(null);
 
   const moveSlider = (direction) => {
@@ -44,6 +45,23 @@ const Reviews = () => {
     return () => window.clearInterval(timer);
   }, []);
 
+
+  const loadReviews = async () => {
+    try{
+      const reviews = await getReviews();
+      setReviews(reviews);
+    }
+    catch(e)
+    {
+      console.log(e);
+    }
+  }
+
+  useEffect(() => {
+    loadReviews();
+    
+  },[])
+
   return (
     <section className="reviews" id="reviews" aria-labelledby="reviews-title">
       <div className="reviews-top">
@@ -63,8 +81,8 @@ const Reviews = () => {
         {[...reviews, ...reviews].map((review, index) => (
           <article className="review-card" key={`${review.name}-${index}`} aria-hidden={index >= reviews.length}>
             <div className="review-card-top"><span className="review-quote" aria-hidden="true">“</span></div>
-            <p>{review.quote}</p>
-            <div className="review-person"><span className="review-avatar" aria-hidden="true">{review.name.charAt(0)}</span><div><strong>{review.name}</strong><small>{review.role}</small></div></div>
+            <p>{review.feedback}</p>
+            <div className="review-person"><span className="review-avatar" aria-hidden="true">{review.name.charAt(0)}</span><div><strong>{review.name}</strong><small>{review.email}</small></div></div>
           </article>
         ))}
       </div>

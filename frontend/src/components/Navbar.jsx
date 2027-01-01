@@ -1,6 +1,6 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-const Navbar = () => {
+const Navbar = ({isLoggedIn}) => {
     const navigate = useNavigate();
     return (
         <header className="topbar">
@@ -13,11 +13,20 @@ const Navbar = () => {
             <a href="#reviews">Reviews</a>
             <a href="#feedback">Feedback</a>
             </nav>
-            <button onClick={() => {
+            {isLoggedIn 
+            ? <Link className="nav-profile" to="/profile" aria-label="Open your profile">
+                <span className="nav-profile-avatar" aria-hidden="true">BB</span>
+                <span className="nav-profile-copy">
+                    <span className="nav-profile-name">My profile</span>
+                    <span className="nav-profile-detail">Donor account</span>
+                </span>
+                <span className="nav-profile-arrow" aria-hidden="true">›</span>
+              </Link>
+            :<button onClick={() => {
                 navigate("/login");
             }}  className="login">
             Login <span>↗</span>
-            </button>
+            </button>}
         </header>
     )
 }

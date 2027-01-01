@@ -1,13 +1,36 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../services/userService";
 
 const Login = () => {
-  const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [status, setStatus] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async(event) => {
     event.preventDefault();
-    setSubmitted(true);
+    setStatus("");
+    setIsSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+    try {
+      const result = await loginUser({
+        email: formData.get("email"),
+        password: formData.get("password"),
+      });
+
+      if (!result?.token) {
+        throw new Error(typeof result === "string" ? result : "Login failed. Please try again.");
+      }
+
+      localStorage.setItem("token", result.token);
+      navigate("/profile");
+    } catch (error) {
+      setStatus(error.response?.data?.message || error.message || "Unable to log in. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -49,8 +72,10 @@ const Login = () => {
                 </button>
               </span>
             </label>
-            <button className="auth-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
-            {submitted && <p className="auth-status" role="status">Login is ready to connect once authentication is set up.</p>}
+            <button className="auth-submit" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Logging in…" : "Log in"} <span aria-hidden="true">→</span>
+            </button>
+            {status && <p className="auth-status" role="alert">{status}</p>}
           </form>
           <p className="auth-signup">New to Bloody Buddy? <Link to="/signup">Create an account</Link></p>
         </section>
