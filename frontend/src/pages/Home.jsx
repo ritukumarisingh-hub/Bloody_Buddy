@@ -5,6 +5,7 @@ import Feedback from "../components/Feedback";
 import Reviews from "../components/Reviews";
 import Community from "../components/Community";
 import { useEffect } from "react";
+import GetDonorModal from "../components/GetDonorModal";
 
 const types = ["A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 const heroCopy = "Find a blood donor nearby.";
@@ -44,13 +45,6 @@ const Home = () => {
         setIsLoggedIn(false);
       }
     },[])
-    
-
-
-    const submitRequest = (event) => {
-        event.preventDefault();
-        setRequestSubmitted(true);
-    };
 
     const submitSearch = (event) => {
       event.preventDefault();
@@ -187,25 +181,11 @@ const Home = () => {
           </div>
         </div>
       </section>
-      {isRequestModalOpen && <div className="donor-request-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsRequestModalOpen(false); }}>
-        <section className="donor-request-modal" role="dialog" aria-modal="true" aria-labelledby="donor-request-title">
-          <div className="donor-modal-header">
-            <div className="donor-modal-topline"><span>HELP US FIND THE RIGHT MATCH</span><button className="donor-modal-close" type="button" aria-label="Close request form" onClick={() => setIsRequestModalOpen(false)}>×</button></div>
-            <div className="donor-modal-heading"><span className="donor-modal-emblem" aria-hidden="true">+</span><div><h2 id="donor-request-title">Find a donor</h2><p>Enter the request details below.</p></div></div>
-          </div>
-          {requestSubmitted ? <div className="donor-modal-confirmation" role="status"><span aria-hidden="true">✓</span><div><strong>Details captured for this preview</strong><p>Donor matching and request submission are not connected yet.</p></div></div> : <form className="donor-request-form" onSubmit={submitRequest}>
-            <label className="donor-modal-field">Blood group<select name="blood_group" defaultValue="" required><option value="" disabled>Select blood group</option>{types.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
-            <label className="donor-modal-field">Blood units<input name="units" type="number" min="1" max="20" placeholder="Number of units" required /></label>
-            <label className="donor-modal-field donor-modal-wide">Contact phone<input name="phone" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength="10" placeholder="10-digit phone number" title="Enter exactly 10 digits." required /></label>
-            <label className="donor-modal-field donor-modal-wide">Address<input name="address" autoComplete="street-address" placeholder="Hospital or street address" required /></label>
-            <label className="donor-modal-field">City<input name="city" autoComplete="address-level2" placeholder="Your city" required /></label>
-            <label className="donor-modal-field">State<input name="state" autoComplete="address-level1" placeholder="Your state" required /></label>
-            <label className="donor-modal-field donor-modal-wide">Pincode<input name="pincode" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" autoComplete="postal-code" placeholder="6-digit pincode" title="Enter exactly 6 digits." required /></label>
-            <button className="donor-modal-submit" type="submit">Continue <span aria-hidden="true">→</span></button>
-          </form>}
-          <p className="donor-modal-footnote">In a medical emergency, call your local emergency number.</p>
-        </section>
-      </div>}
+      {isRequestModalOpen && <GetDonorModal
+        requestSubmitted={requestSubmitted}
+        setIsRequestModalOpen={setIsRequestModalOpen}
+        setRequestSubmitted={setRequestSubmitted}
+      />}
       <Community/>
       <Reviews reviews={reviews} setReviews={setReviews} />
       <Feedback  setReviews={setReviews}/>

@@ -20,3 +20,10 @@ export const getUserActiveRequests = async() => {
         return response.data.data;
     return response.data.message;
 }
+
+export const createRequest = async(payload) => {
+    const response = await AxiosInstance.post("/requests/create", payload);
+    if (!response.data.error)
+        return response.data.data;
+    throw new Error(response.data.message || "Error creating request");
+}

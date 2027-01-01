@@ -44,6 +44,7 @@ const Signup = () => {
       }
       const response = await signupUser(payload);
       localStorage.setItem("token",response.token);
+      localStorage.setItem("user",JSON.stringify(response.user));
       navigate("/");
     }
     catch(e)

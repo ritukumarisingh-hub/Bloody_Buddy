@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { getCurrentUser, updateCurrentUser } from "../services/userService";
-import { getUserDonations, getUserRequests } from "../services/requestService";
+import { getUserActiveRequests, getUserDonations, getUserRequests } from "../services/requestService";
 
 const emptyProfile = {
   name: "",
@@ -24,12 +24,6 @@ const profileTabs = [
   { id: "active-requests", label: "Active requests", path: "/profile/active-requests", number: "02" },
   { id: "my-requests", label: "My requests", path: "/profile/my-requests", number: "03" },
   { id: "my-donations", label: "My donations", path: "/profile/my-donations", number: "04" },
-];
-
-const demoRequests = [
-  { id: "REQ-2048", patient: "Ananya S.", blood: "O−", hospital: "City Care Hospital", area: "Pune, Maharashtra", units: "2 units", urgency: "Needed today", tone: "urgent" },
-  { id: "REQ-2051", patient: "Rohan M.", blood: "B+", hospital: "Lotus Medical Centre", area: "Pune, Maharashtra", units: "1 unit", urgency: "Within 24 hours", tone: "soon" },
-  { id: "REQ-2056", patient: "Meera P.", blood: "A+", hospital: "Sahyadri Hospital", area: "Pimpri, Maharashtra", units: "1 unit", urgency: "Planned request", tone: "open" },
 ];
 
 const getDateInputValue = (value) => {
@@ -65,6 +59,7 @@ const Profile = () => {
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState("success");
   const [myRequests, setMyRequests] = useState([]);
+  const [activeRequests, setActiveRequests] = useState([]);
   const [donations, setDonations] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
@@ -109,19 +104,22 @@ const Profile = () => {
   }, [navigate]);
 
   useEffect(() => {
-    if (activeTab.id !== "my-requests" && activeTab.id !== "my-donations") return undefined;
+    if (activeTab.id !== "active-requests" && activeTab.id !== "my-requests" && activeTab.id !== "my-donations") return undefined;
     let isMounted = true;
 
     const loadActivity = async () => {
       setActivityLoading(true);
       setActivityError("");
       try {
-        const records = activeTab.id === "my-requests"
-          ? await getUserRequests()
-          : await getUserDonations();
+        const records = activeTab.id === "active-requests"
+          ? await getUserActiveRequests()
+          : activeTab.id === "my-requests"
+            ? await getUserRequests()
+            : await getUserDonations();
         if (!isMounted) return;
         if (!Array.isArray(records)) throw new Error("The server returned an invalid activity list.");
-        if (activeTab.id === "my-requests") setMyRequests(records);
+        if (activeTab.id === "active-requests") setActiveRequests(records);
+        else if (activeTab.id === "my-requests") setMyRequests(records);
         else setDonations(records);
       } catch (error) {
         if (!isMounted) return;
@@ -301,9 +299,18 @@ const Profile = () => {
           {activeTab.id !== "my-profile" && <section className="profile-route-panel" aria-labelledby="profile-route-title">
             <div className="profile-route-heading">
               <div><span className="profile-section-kicker">{activeTab.id === "active-requests" ? "COMMUNITY BOARD" : activeTab.id === "my-requests" ? "YOUR ACTIVITY" : "YOUR GIVING JOURNEY"}</span><h2 id="profile-route-title">{activeTab.label}</h2><p>{activeTab.id === "active-requests" ? "A live look at people in the community who need a helping hand." : activeTab.id === "my-requests" ? "Requests shared from your account, with their latest status." : "A record of the moments you showed up for someone."}</p></div>
-              {activeTab.id === "active-requests" && <span className="profile-demo-badge"><i /> SAMPLE DATA</span>}
+              {activeTab.id === "active-requests" && <span className="profile-demo-badge"><i /> LIVE REQUESTS</span>}
             </div>
-            {activeTab.id === "active-requests" && <div className="profile-request-list">{demoRequests.map((request) => <article className="profile-request-row" key={request.id}><div className="profile-request-blood">{request.blood}</div><div className="profile-request-info"><div className="profile-request-title"><h3>{request.patient}</h3><span className={`profile-status-pill ${request.tone}`}>{request.urgency}</span></div><p>{request.hospital} <span>·</span> {request.area}</p><div className="profile-request-meta"><span>{request.units} needed</span><span>{request.id}</span></div></div><span className="profile-row-arrow" aria-hidden="true">↗</span></article>)}</div>}
+            {activeTab.id === "active-requests" && (activityLoading
+              ? <div className="profile-loading" role="status">Loading active requests...</div>
+              : activityError ? <div className="profile-status profile-status-error" role="alert">{activityError}</div>
+                : activeRequests.length ? <div className="profile-request-list">{activeRequests.map((request) => <article className="profile-request-row" key={request._id}>
+                  <div className="profile-request-blood">{request.blood_group}</div><div className="profile-request-info">
+                    <div className="profile-request-title"><h3>Blood request</h3><span className="profile-status-pill urgent">Looking for donors</span></div>
+                    <p>{getRequestArea(request)} <span> | </span> Posted {formatDate(request.createdAt)}</p>
+                    <div className="profile-request-meta"><span>{request.blood_units_requested} {request.blood_units_requested === 1 ? "unit" : "units"} requested</span><span>{request._id}</span></div>
+                  </div><span className="profile-row-arrow" aria-hidden="true">&gt;</span>
+                </article>)}</div> : <p className="profile-demo-note">There are no active requests for you right now.</p>)}
             {(activeTab.id === "my-requests" || activeTab.id === "my-donations") && (
               activityLoading ? <div className="profile-loading" role="status">Loading your {activeTab.id === "my-requests" ? "requests" : "donations"}…</div>
                 : activityError ? <div className="profile-status profile-status-error" role="alert">{activityError}</div>
@@ -323,7 +330,6 @@ const Profile = () => {
                     </div>
                   </article>)}</div> : <p className="profile-demo-note">Your completed donations will appear here.</p>
             )}
-            {activeTab.id === "active-requests" && <p className="profile-demo-note">These entries are sample content for the interface preview.</p>}
           </section>}
             </div>
           </div>
