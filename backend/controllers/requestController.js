@@ -34,7 +34,7 @@ export const createRequest = async(req, res) => {
 
         await Request.create({
             blood_group: blood_group,
-            blood_units_requested: blood_units,
+            blood_units_requested: parseInt(blood_units),
             requested_by: req.userId,
             phone: phone,
             address: address,
