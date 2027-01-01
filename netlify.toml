@@ -1,0 +1,26 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The site is the Vite + React app in frontend/. The Express API in backend/
+# is not built or deployed by this configuration.
+[build]
+  base = "frontend"
+  # Installs first because Netlify's preview deploys can run this command without
+  # installing the dependencies in frontend/. "dev" is included because Vite is
+  # a dev dependency.
+  command = "npm ci --include=dev && npm run build"
+  publish = "dist"
+
+[build.environment]
+  # React Router 7 needs Node 20 or later.
+  NODE_VERSION = "22"
+  # These variables are flagged secret, but Vite writes every VITE_ value the app
+  # uses into the public browser bundle, which would fail Netlify's secret scan.
+  # Neither is confidential. Scanning stays on for everything else.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_API_URL,VITE_ONE_SIGNAL_APP_ID,VITE_ONESIGNAL_APP_ID"
+
+# React Router handles /login, /signup and /profile in the browser, so those
+# URLs have to serve index.html when opened directly or refreshed.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
