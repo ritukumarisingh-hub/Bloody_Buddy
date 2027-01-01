@@ -6,9 +6,13 @@ const requestSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    blood_units: {
+    blood_units_requested: {
         type: Number,
         required: true
+    },
+    blood_units_fulfilled: {
+        type: Number,
+        default: 0,
     },
     requested_by: {
         type: mongoose.Schema.Types.ObjectId,
@@ -42,8 +46,12 @@ const requestSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     }],
+    fulfilled_by: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+    }],
     status: {
-        type: Enum,
+        type: String,
         enum: ['open', 'closed'],
         default: 'open'
     }
