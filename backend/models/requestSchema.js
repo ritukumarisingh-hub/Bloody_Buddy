@@ -50,10 +50,6 @@ const requestSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     }],
-    send_to: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
-    }],
     status: {
         type: String,
         enum: ['open', 'closed'],

@@ -27,3 +27,10 @@ export const createRequest = async(payload) => {
         return response.data.data;
     throw new Error(response.data.message || "Error creating request");
 }
+
+export const updateRequest = async(id, payload) => {
+    const response = await AxiosInstance.patch(`/requests/update/${id}`, payload);
+    if (!response.data.error)
+        return response.data.message;
+    throw new Error(response.data.message || "Error updating request");
+}

@@ -5,7 +5,11 @@ export const createRequest = async(req, res) => {
         const { blood_group, blood_units_requested, phone, address, city, state, pincode } = req.body;
 
         //find all users with the same blood group within the same city
-        const users = await User.find({ blood_group: blood_group, city: city });
+        const users = await User.find({
+            blood_group: blood_group,
+            city: city,
+            _id: { $ne: req.userId }
+        });
         const sendTo = users.map(user => user._id);
 
         //one signal code to send notification to all users with the same blood group within the same city
@@ -25,12 +29,10 @@ export const createRequest = async(req, res) => {
                     contents: { "en": `A blood request for ${blood_units_requested} units of ${blood_group} blood has been made in your city. Please check the app for more details.` },
                     url: "https://bloody-buddy.netlify.app/profile/active-requests"
                 })
-
             }
         );
         const data = await response.json();
         console.log("Notification sent to users with the same blood group within the same city", data);
-
 
         await Request.create({
             blood_group: blood_group,
@@ -42,7 +44,6 @@ export const createRequest = async(req, res) => {
             state: state,
             pincode: pincode,
             accepted_by: [],
-            send_to: sendTo,
             fulfilled_by: [],
             status: 'open'
         });
@@ -93,7 +94,8 @@ export const updateRequest = async(req, res) => {
 export const getRequestsByUserId = async(req, res) => {
     try {
         const userId = req.userId;
-        const requests = await Request.find({ requested_by: userId });
+        const requests = await Request.find({ requested_by: userId })
+            .populate('accepted_by', 'name phone blood_group');
         res.status(200).json({
             data: requests,
             message: "Requests fetched successfully",
@@ -124,10 +126,13 @@ export const getDonationsByUserId = async(req, res) => {
 export const getActiveRequestsByUserId = async(req, res) => {
     try {
         const userId = req.userId;
+        const user = await User.findById(userId);
         const activeRequests = await Request.find({
             status: "open",
-            send_to: { $in: [userId] },
-        });
+            city: user.city,
+            blood_group: user.blood_group,
+            requested_by: { $ne: userId }
+        }).populate('requested_by', 'name email phone blood_group city state pincode');
 
         res.status(200).json({
             data: activeRequests || [],

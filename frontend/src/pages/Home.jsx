@@ -51,6 +51,16 @@ const Home = () => {
       setSearched(true);
     };
 
+    const handleDonorSearchClick = () => { 
+      if(!isLoggedIn)
+      {
+        navigate("/login");
+        return;
+      }
+      setRequestSubmitted(false);
+      setIsRequestModalOpen(true); 
+    }
+
     useEffect(() => {
       if (!isRequestModalOpen) return undefined;
       const handleKeyDown = (event) => {
@@ -81,7 +91,7 @@ const Home = () => {
             </p>
             <div className="home-donor-cta-wrap">
               <span className="home-donor-cta-kicker"><i /> NEED A DONOR?</span>
-              <button className="home-donor-cta" type="button" onClick={() => { setRequestSubmitted(false); setIsRequestModalOpen(true); }}>
+              <button className="home-donor-cta" type="button" onClick={handleDonorSearchClick}>
                 <span>Find a donor</span>
                 <span className="home-donor-cta-arrow" aria-hidden="true">→</span>
               </button>
