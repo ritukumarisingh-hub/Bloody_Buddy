@@ -11,7 +11,7 @@ function NotificationSetup() {
             async function (OneSignal) {
 
                 await OneSignal.init({
-                    appId: import.meta.env.VITE_ONESIGNAL_APP_ID,
+                    appId: import.meta.env.VITE_ONE_SIGNAL_APP_ID,
                     allowLocalhostAsSecureOrigin: true
                 });
 
