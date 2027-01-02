@@ -72,6 +72,29 @@ export const updateRequest = async(req, res) => {
 
         if (!Object.keys(req.body || {}).includes('fulfilled_by')) {
             updatedData.accepted_by = [...request.accepted_by, req.userId];
+
+            //one signal code to send notification to all users with the same blood group within the same city
+            const response = await fetch(
+                "https://api.onesignal.com/notifications", {
+
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Key ${process.env.ONE_SIGNAL_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        app_id: process.env.ONE_SIGNAL_APP_ID,
+                        target_channel: "push",
+                        include_aliases: { external_id: [request.requested_by] },
+                        headings: { "en": "Request Accepted" },
+                        contents: { "en": `A donor has accepted your blood request for ${request.blood_units_requested} units of ${request.blood_group} blood. Please check the app for more details.` },
+                        url: `https://bloody-buddy.netlify.app/profile/my-requests/${request._id}`
+                    })
+                }
+            );
+            const data = await response.json();
+            console.log("Notification sent to users with the same blood group within the same city", data);
+
         } else {
             if (request.requested_by != req.userId) {
                 return res.status(401).json({

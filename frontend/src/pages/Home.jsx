@@ -6,6 +6,7 @@ import Reviews from "../components/Reviews";
 import Community from "../components/Community";
 import { useEffect } from "react";
 import GetDonorModal from "../components/GetDonorModal";
+import { useNavigate } from "react-router-dom";
 
 const types = ["A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 const heroCopy = "Find a blood donor nearby.";
@@ -19,6 +20,7 @@ const Home = () => {
     const [requestSubmitted, setRequestSubmitted] = useState(false);
     const [typedHero, setTypedHero] = useState("");
     const [reviews, setReviews]= useState([]);
+    const navigate = useNavigate();
 
     useEffect(() => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

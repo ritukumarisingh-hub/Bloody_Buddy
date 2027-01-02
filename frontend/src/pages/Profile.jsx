@@ -102,6 +102,7 @@ const Profile = () => {
         if (!isMounted) return;
         if (error.response?.status === 401) {
           localStorage.removeItem("token");
+          localStorage.removeItem("user");
           navigate("/login", { replace: true });
           return;
         }
@@ -174,7 +175,9 @@ const Profile = () => {
       : [...current, requestId]);
   };
 
-  const isRequestAccepted = (request) => acceptedRequestIds.includes(request._id);
+  const isRequestAccepted = (request) => {
+    return request.accepted_by?.includes(profile._id) || acceptedRequestIds.includes(request._id);
+  };
 
   const handleCopyRequestPhone = async(request) => {
     if (!request.phone) return;
@@ -199,19 +202,31 @@ const Profile = () => {
   };
 
   const toggleSelectedDonor = (donorId) => {
-    setSelectedDonorIds((current) => current.includes(donorId)
-      ? current.filter((id) => id !== donorId)
-      : [...current, donorId]);
+    const unitLimit = Number(closeRequestUnits);
+    setSelectedDonorIds((current) => {
+      if (current.includes(donorId)) return current.filter((id) => id !== donorId);
+      if (!Number.isInteger(unitLimit) || unitLimit < 1 || current.length >= unitLimit) return current;
+      return [...current, donorId];
+    });
   };
 
   const handleCloseRequest = async(event) => {
     event.preventDefault();
     if (!selectedRequest) return;
+    const requestedUnits = Number(selectedRequest.blood_units_requested);
+    const updatedUnits = Number(closeRequestUnits);
+    if (!Number.isInteger(updatedUnits) || updatedUnits < 1 || updatedUnits > requestedUnits) {
+      setCloseRequestError(`Units received must be between 1 and ${requestedUnits}.`);
+      return;
+    }
+    if (selectedDonorIds.length > updatedUnits) {
+      setCloseRequestError(`Select no more than ${updatedUnits} donor${updatedUnits === 1 ? "" : "s"} for the units received.`);
+      return;
+    }
     setIsClosingRequest(true);
     setCloseRequestError("");
     try {
       const fulfilledBy = selectedDonorIds;
-      const updatedUnits = Number(closeRequestUnits);
       await updateRequest(selectedRequest._id, {
         fulfilled_by: fulfilledBy,
         blood_units_fulfilled: updatedUnits,
@@ -494,12 +509,22 @@ const Profile = () => {
           <div className="donor-modal-heading"><span className="donor-modal-emblem" aria-hidden="true">+</span><div><h2 id="close-request-title">Close request</h2><p>Enter the amount received and select the donors who gave blood.</p></div></div>
           <form className="donor-request-form" onSubmit={handleCloseRequest}>
             <label className="donor-modal-field donor-modal-wide">Blood units received
-              <input type="number" min="1" max={selectedRequest.blood_units_requested} step="1" required value={closeRequestUnits} onChange={(event) => setCloseRequestUnits(event.target.value)} placeholder={`Up to ${selectedRequest.blood_units_requested} units`} />
+              <input type="number" min="1" max={selectedRequest.blood_units_requested} step="1" required value={closeRequestUnits} onChange={(event) => {
+                const value = event.target.value;
+                setCloseRequestUnits(value);
+                setCloseRequestError("");
+                const nextLimit = Number(value);
+                if (Number.isInteger(nextLimit) && nextLimit >= 0) {
+                  setSelectedDonorIds((current) => current.slice(0, nextLimit));
+                } else {
+                  setSelectedDonorIds([]);
+                }
+              }} placeholder={`Up to ${selectedRequest.blood_units_requested} units`} />
             </label>
             <fieldset className="profile-donors-checklist donor-modal-wide">
               <legend>Which accepted donors actually donated?</legend>
               {selectedRequest.accepted_by?.filter(Boolean).length ? selectedRequest.accepted_by.filter(Boolean).map((user) => <label className="profile-donor-check" key={user._id || user}>
-                <input type="checkbox" checked={selectedDonorIds.includes(user._id)} onChange={() => toggleSelectedDonor(user._id)} />
+                <input type="checkbox" checked={selectedDonorIds.includes(user._id)} disabled={!selectedDonorIds.includes(user._id) && (!Number.isInteger(Number(closeRequestUnits)) || Number(closeRequestUnits) < 1 || selectedDonorIds.length >= Number(closeRequestUnits))} onChange={() => toggleSelectedDonor(user._id)} />
                 <span><strong>{user.name || "Donor"}</strong><small>{user.phone || "Phone unavailable"}</small></span>
               </label>) : <p className="profile-demo-note">No accepted donors to select.</p>}
             </fieldset>

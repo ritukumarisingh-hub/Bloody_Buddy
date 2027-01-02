@@ -1,7 +1,18 @@
 
 import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 
-function NotificationSetup({ userId }) {
+function NotificationSetup() {
+
+  const [userId, setUserId] = useState(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user"));  
+    if(userId !== user?._id) {  
+      setUserId(user?._id);
+    }
+  },[location.pathname]);
 
   useEffect(() => {
 

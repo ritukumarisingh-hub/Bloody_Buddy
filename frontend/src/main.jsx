@@ -5,12 +5,10 @@ import './index.css'
 import App from './App.jsx'
 import NotificationSetup from "./components/NotificationSetup";
 
-const userId = JSON.parse(localStorage.getItem("user"))?._id;
-
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-     {userId && <NotificationSetup userId={userId} />}
+     <NotificationSetup/>
       <App />
     </BrowserRouter>
   </StrictMode>,
