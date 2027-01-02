@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 function NotificationSetup() {
@@ -16,21 +16,27 @@ function NotificationSetup() {
 
   useEffect(() => {
 
-    if (!userId) return;
-
     window.OneSignalDeferred =
       window.OneSignalDeferred || [];
 
     window.OneSignalDeferred.push(
       async function (OneSignal) {
-
+        
         await OneSignal.init({
           appId: import.meta.env.VITE_ONESIGNAL_APP_ID,
           allowLocalhostAsSecureOrigin: true
         });
-
-        // Associate the logged-in user with OneSignal
-        await OneSignal.login(userId);
+        
+        if (!userId) 
+        {
+          OneSignal.logout();
+          return;
+        } 
+        else 
+        {
+          // Associate the logged-in user with OneSignal
+          await OneSignal.login(userId);
+        }
 
         await OneSignal.Notifications
           .requestPermission();
