@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { signupUser } from "../services/userService";
+import { enableNotification } from "../config/enableNotification";
 
 const bloodGroups = ["A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 
@@ -45,6 +46,7 @@ const Signup = () => {
       const response = await signupUser(payload);
       localStorage.setItem("token",response.token);
       localStorage.setItem("user",JSON.stringify(response.user));
+      enableNotification(response.user._id);
       navigate("/");
     }
     catch(e)

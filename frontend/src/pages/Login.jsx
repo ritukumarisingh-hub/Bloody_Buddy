@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/userService";
+import { enableNotification } from "../config/enableNotification";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -26,6 +27,7 @@ const Login = () => {
 
       localStorage.setItem("token", result.token);
       localStorage.setItem("user",JSON.stringify(result.user));
+      enableNotification(result.user._id);
       navigate("/");
     } catch (error) {
       setStatus(error.response?.data?.message || error.message || "Unable to log in. Please try again.");
