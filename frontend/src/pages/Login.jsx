@@ -27,8 +27,8 @@ const Login = () => {
 
       localStorage.setItem("token", result.token);
       localStorage.setItem("user",JSON.stringify(result.user));
-      enableNotification(result.user._id);
       navigate("/");
+      await enableNotification(result.user._id);
     } catch (error) {
       setStatus(error.response?.data?.message || error.message || "Unable to log in. Please try again.");
     } finally {
