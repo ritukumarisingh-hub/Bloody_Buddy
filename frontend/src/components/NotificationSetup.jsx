@@ -29,17 +29,17 @@ function NotificationSetup() {
         
         if (!userId) 
         {
-          OneSignal.logout();
+          await OneSignal.logout();
           return;
         } 
         else 
         {
           // Associate the logged-in user with OneSignal
-          await OneSignal.login(userId);
+          await OneSignal.login(String(userId));
+          await OneSignal.Notifications
+            .requestPermission();
         }
 
-        await OneSignal.Notifications
-          .requestPermission();
 
       }
     );

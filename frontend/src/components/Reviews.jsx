@@ -1,18 +1,13 @@
 ﻿import { useEffect, useRef } from "react";
 import { getReviews } from "../services/reviewsService";
+import { useState } from "react";
 
-const reviews = [
-  { name: "Aisha K.", role: "DONOR · O+", quote: "I had been meaning to donate for months. Finding a nearby request that matched my blood type made it much easier to take the first step." },
-  { name: "Rohan M.", role: "FAMILY MEMBER · B+", quote: "When my dad needed blood, the location search helped us understand where to start. It made a stressful day feel a little more manageable." },
-  { name: "Meera S.", role: "COMMUNITY VOLUNTEER", quote: "Our local group can quickly share a request with people in the right area. It gives us a clearer way to organize and follow up." },
-  { name: "Arjun P.", role: "DONOR · A−", quote: "I didn’t realize there was a need so close to home. The process was straightforward, and I was able to connect with the family directly." },
-  { name: "Nisha R.", role: "RECIPIENT’S FAMILY · O−", quote: "We were looking for a rare blood type and didn’t know who to contact. Seeing nearby donor availability gave us a useful place to begin." },
-  { name: "Kabir D.", role: "REGULAR DONOR · AB+", quote: "I appreciate being able to check requests when my schedule allows. It helps me make a practical plan to donate instead of putting it off." },
-  { name: "Priya T.", role: "HOSPITAL VOLUNTEER", quote: "Having requests and donor details organized by blood group and location makes it easier to coordinate with families during busy shifts." },
-];
+const getReviewKey = (review) => `${review.email}\n${review.name}\n${review.feedback}`;
 
-const Reviews = ({reviews,setReviews}) => {
+const Reviews = ({ reviews = [], setReviews }) => {
   const trackRef = useRef(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const moveSlider = (direction) => {
     const track = trackRef.current;
@@ -20,9 +15,16 @@ const Reviews = ({reviews,setReviews}) => {
     if (!track || !card) return;
 
     const distance = card.getBoundingClientRect().width + 16;
-    const loopWidth = distance * reviews.length;
-    if (direction < 0 && track.scrollLeft <= 0) track.scrollLeft = loopWidth;
-    if (direction > 0 && track.scrollLeft >= loopWidth) track.scrollLeft -= loopWidth;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    if (maxScroll <= 1) return;
+    if (direction < 0 && track.scrollLeft <= 1) {
+      track.scrollTo({ left: maxScroll, behavior: "smooth" });
+      return;
+    }
+    if (direction > 0 && track.scrollLeft >= maxScroll - 1) {
+      track.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
     track.scrollBy({ left: direction * distance, behavior: "smooth" });
   };
 
@@ -37,8 +39,12 @@ const Reviews = ({reviews,setReviews}) => {
       const card = track.querySelector(".review-card");
       if (!card) return;
       const distance = card.getBoundingClientRect().width + 16;
-      const loopWidth = distance * reviews.length;
-      if (track.scrollLeft >= loopWidth) track.scrollLeft -= loopWidth;
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (maxScroll <= 1) return;
+      if (track.scrollLeft >= maxScroll - 1) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
       track.scrollBy({ left: distance, behavior: "smooth" });
     }, 4000);
 
@@ -46,21 +52,44 @@ const Reviews = ({reviews,setReviews}) => {
   }, []);
 
 
-  const loadReviews = async () => {
-    try{
-      const reviews = await getReviews();
-      setReviews(reviews);
-    }
-    catch(e)
-    {
-      console.log(e);
-    }
-  }
-
   useEffect(() => {
+    let isCurrent = true;
+    const loadReviews = async () => {
+      setIsLoading(true);
+      setLoadError("");
+      try {
+        const fetchedReviews = await getReviews();
+        if (!isCurrent) return;
+        setReviews((currentReviews) => {
+          const mergedReviews = [];
+          const fetchedKeys = new Set();
+          fetchedReviews.forEach((review) => {
+            const key = getReviewKey(review);
+            if (!fetchedKeys.has(key)) {
+              mergedReviews.push(review);
+              fetchedKeys.add(key);
+            }
+          });
+          currentReviews.forEach((review) => {
+            const key = getReviewKey(review);
+            if (!fetchedKeys.has(key)) {
+              mergedReviews.push(review);
+              fetchedKeys.add(key);
+            }
+          });
+          return mergedReviews;
+        });
+      } catch (error) {
+        if (isCurrent) setLoadError("Reviews couldn’t be loaded. Please refresh to try again.");
+        console.error("Could not load reviews", error);
+      } finally {
+        if (isCurrent) setIsLoading(false);
+      }
+    };
+
     loadReviews();
-    
-  },[])
+    return () => { isCurrent = false; };
+  }, [setReviews]);
 
   return (
     <section className="reviews" id="reviews" aria-labelledby="reviews-title">
@@ -78,8 +107,11 @@ const Reviews = ({reviews,setReviews}) => {
         </div>
       </div>
       <div className="review-slider" ref={trackRef} aria-label="Community review stories" tabIndex="0">
-        {[...reviews, ...reviews].map((review, index) => (
-          <article className="review-card" key={`${review.name}-${index}`} aria-hidden={index >= reviews.length}>
+        {isLoading && reviews.length === 0 && <p className="reviews-message" role="status">Loading community reviews…</p>}
+        {!isLoading && loadError && <p className="reviews-message" role="alert">{loadError}</p>}
+        {!isLoading && !loadError && reviews.length === 0 && <p className="reviews-message">No reviews yet. Be the first to share feedback.</p>}
+        {reviews.map((review, index) => (
+          <article className="review-card" key={`${getReviewKey(review)}-${index}`}>
             <div className="review-card-top"><span className="review-quote" aria-hidden="true">“</span></div>
             <p>{review.feedback}</p>
             <div className="review-person"><span className="review-avatar" aria-hidden="true">{review.name.charAt(0)}</span><div><strong>{review.name}</strong><small>{review.email}</small></div></div>
