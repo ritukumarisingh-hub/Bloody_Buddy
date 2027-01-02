@@ -93,7 +93,7 @@ export const updateRequest = async(req, res) => {
                 }
             );
             const data = await response.json();
-            console.log("Notification sent to users with the same blood group within the same city", data);
+            console.log("Notification sent to who requested the blood", data);
 
         } else {
             if (request.requested_by != req.userId) {
